@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#140d2a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet">
+<title>MM2 CAPI STORE</title>
+<style>
+  :root { --bg:#0b0817; --acc:#ff3b5c; --txt:#f5f2ff; --mut:#b9b1d9; --line:#ffffff1f; }
+  * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+  html { scroll-behavior: smooth; }
+  body { background: radial-gradient(900px 500px at 85% -5%, #7c3aed40, transparent 60%), radial-gradient(700px 480px at -10% 8%, #ff3b5c2e, transparent 60%), radial-gradient(800px 600px at 50% 110%, #14b8a626, transparent 60%), linear-gradient(180deg, #120c26, var(--bg)) fixed; color: var(--txt); font-family: 'Poppins', system-ui, -apple-system, "Segoe UI", Arial, sans-serif; min-height: 100vh; line-height: 1.35; }
+  body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background-image: radial-gradient(#ffffff12 1px, transparent 1.5px); background-size: 22px 22px; -webkit-mask-image: linear-gradient(#000, transparent 70%); mask-image: linear-gradient(#000, transparent 70%); }
+  ::-webkit-scrollbar { width: 8px; height: 8px; } ::-webkit-scrollbar-thumb { background: #ffffff2a; border-radius: 8px; }
+
+  header { position: sticky; top: 0; z-index: 10; background: linear-gradient(180deg, rgba(20,13,42,.94), rgba(14,10,30,.88)); backdrop-filter: blur(14px) saturate(1.3); -webkit-backdrop-filter: blur(14px) saturate(1.3); padding: calc(10px + env(safe-area-inset-top)) 14px 14px; border-bottom: 1px solid var(--line); box-shadow: 0 10px 30px #0006; display: flex; flex-direction: column; gap: 12px; }
+  header::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: linear-gradient(90deg, transparent, var(--acc), #8b5cf6, transparent); opacity: .85; }
+  .row { display: flex; align-items: center; gap: 10px; }
+  h1 { font-family: 'Lilita One', 'Poppins', sans-serif; font-weight: 400; font-size: clamp(22px, 6.4vw, 30px); letter-spacing: 1px; text-transform: uppercase; text-shadow: 0 3px 0 #0007; line-height: 1; }
+  h1 span { background: linear-gradient(90deg, #ff3b5c, #ff9a3c); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; filter: drop-shadow(0 2px 8px #ff3b5c77); }
+
+  .burger, .cartbtn { position: relative; flex: none; width: 46px; height: 46px; border-radius: 14px; border: 1.5px solid #ffffff38; background: linear-gradient(145deg, #ffffff22, #ffffff08); box-shadow: inset 0 1px 0 #ffffff30, 0 4px 12px #0005; cursor: pointer; transition: transform .15s, background .2s; color: #fff; }
+  .burger { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 5px; }
+  .burger i { display: block; width: 20px; height: 3px; border-radius: 3px; background: linear-gradient(90deg, #fff, #ffd0da); }
+  .cartbtn { width: auto; min-width: 46px; padding: 0 13px; font-size: 20px; }
+  .burger:active, .cartbtn:active { transform: scale(.92); }
+  .cartbtn b { position: absolute; top: -8px; right: -8px; min-width: 22px; height: 22px; border-radius: 11px; background: linear-gradient(135deg, #ff3b5c, #ff7a45); box-shadow: 0 0 0 2px #140d2a, 0 4px 10px #ff3b5c88; font-size: 12.5px; font-weight: 800; display: grid; place-items: center; padding: 0 5px; }
+  #admBtn { background: linear-gradient(145deg, #ff5d7a, #c81e45); border-color: #ffb3c0; }
+
+  input, select, textarea { width: 100%; padding: 13px 16px; border-radius: 14px; border: 1.5px solid #ffffff2b; background: #ffffff10; color: #fff; font-size: 16px; outline: none; font-family: inherit; transition: border-color .2s, box-shadow .2s, background .2s; }
+  #q { border-radius: 999px; padding: 13px 20px; background: #ffffff14; box-shadow: inset 0 2px 8px #0004; }
+  select option { color: #111; }
+  input:focus, select:focus, textarea:focus { border-color: var(--acc); box-shadow: 0 0 0 4px #ff3b5c26; background: #ffffff18; }
+  textarea { min-height: 90px; resize: vertical; }
+  input::placeholder, textarea::placeholder { color: #cfc8ee99; }
+
+  .shade { position: fixed; inset: 0; background: #000b; backdrop-filter: blur(3px); opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 20; }
+  .shade.on { opacity: 1; pointer-events: auto; }
+  .menu { position: fixed; top: 0; bottom: 0; left: 0; width: 78%; max-width: 310px; background: linear-gradient(180deg, #1c1339, #0f0a22); border-right: 1px solid var(--line); box-shadow: 20px 0 60px #000a; z-index: 30; padding: calc(20px + env(safe-area-inset-top)) 16px 20px; transform: translateX(-105%); transition: transform .28s cubic-bezier(.2,.9,.3,1); display: flex; flex-direction: column; gap: 9px; overflow-y: auto; }
+  .menu.on { transform: none; }
+  .menu h2 { font-size: 12px; letter-spacing: 3px; color: var(--mut); padding: 4px 6px 10px; border-bottom: 1px solid var(--line); }
+  .menu hr { border: 0; height: 1px; background: linear-gradient(90deg, transparent, #ffffff33, transparent); margin: 6px 0; }
+  .menu button { position: relative; text-align: left; font-family: inherit; font-size: 16.5px; font-weight: 700; padding: 13px 16px 13px 24px; border-radius: 14px; border: 1.5px solid #ffffff1c; background: #ffffff0a; color: #fff; cursor: pointer; transition: transform .12s, background .2s; }
+  .menu button::before { content: ""; position: absolute; left: 10px; top: 50%; width: 4px; height: 18px; transform: translateY(-50%); border-radius: 4px; background: #ffffff40; }
+  .menu button:active { transform: scale(.97); }
+  .menu button.on { background: linear-gradient(135deg, #ff3b5c, #ff7a45); border-color: #ffffff88; box-shadow: 0 6px 18px #ff3b5c55; }
+  .menu button.on::before { background: #fff; }
+
+  .title { max-width: 1100px; margin: 0 auto; padding: 18px 16px 2px; font-size: 19px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
+  .title::before { content: ""; width: 5px; height: 22px; border-radius: 5px; background: linear-gradient(var(--acc), #8b5cf6); }
+  .title small { margin-left: auto; font-size: 12px; font-weight: 700; color: var(--mut); background: #ffffff14; padding: 4px 11px; border-radius: 999px; }
+
+  .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; padding: 14px 14px 10px; max-width: 1100px; margin: 0 auto; }
+  @media (min-width: 640px) { .grid { grid-template-columns: repeat(3, 1fr); } }
+  @media (min-width: 900px) { .grid { grid-template-columns: repeat(4, 1fr); } }
+  .empty { grid-column: 1 / -1; text-align: center; padding: 46px 14px; color: var(--mut); border: 2px dashed #ffffff26; border-radius: 20px; background: #ffffff08; }
+
+  .card { --g: #8b5cf6; --gb: #8b5cf68c; --gs: #8b5cf633; position: relative; background: linear-gradient(180deg, #231a47, #171230); border: 1.5px solid var(--gb); border-radius: 20px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 10px 26px #0007, 0 0 24px var(--gs); animation: up .45s both; transition: transform .2s, box-shadow .2s; }
+  .card.ancient { --g: #f59e0b; --gb: #f59e0b8c; --gs: #f59e0b33; }
+  .card.vintage { --g: #14b8a6; --gb: #14b8a68c; --gs: #14b8a633; }
+  .card.sets { --g: #ec4899; --gb: #ec48998c; --gs: #ec489933; }
+  .card:nth-child(2) { animation-delay: .05s; } .card:nth-child(3) { animation-delay: .1s; } .card:nth-child(4) { animation-delay: .15s; }
+  .card:nth-child(5) { animation-delay: .2s; } .card:nth-child(6) { animation-delay: .25s; } .card:nth-child(n+7) { animation-delay: .3s; }
+  @keyframes up { from { opacity: 0; transform: translateY(14px) scale(.97); } to { opacity: 1; transform: none; } }
+  @media (hover: hover) { .card:hover { transform: translateY(-5px); box-shadow: 0 16px 36px #000a, 0 0 34px var(--gb); } .card:hover .ph img { transform: scale(1.07); } }
+  .card:active { transform: scale(.985); }
+
+  .ph { aspect-ratio: 1; display: grid; place-items: center; font-size: 60px; position: relative; overflow: hidden; text-shadow: 0 8px 18px #0009; }
+  .ph::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at 30% 18%, #ffffff3d, transparent 45%), linear-gradient(180deg, transparent 55%, #00000066); }
+  .ph img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .35s; }
+  .godly .ph { background: radial-gradient(circle at 50% 40%, #9b6bff, #4c1d95 60%, #1e0b4d); }
+  .ancient .ph { background: radial-gradient(circle at 50% 40%, #ffc13d, #b45309 60%, #4a2203); }
+  .vintage .ph { background: radial-gradient(circle at 50% 40%, #2dd4bf, #0f766e 60%, #063b3b); }
+  .sets .ph { background: radial-gradient(circle at 50% 40%, #f472b6, #9d174d 60%, #4a0d2b); }
+  .tag { position: absolute; top: 10px; left: 10px; z-index: 2; font-size: 10.5px; font-weight: 800; letter-spacing: .8px; padding: 4px 10px; border-radius: 999px; background: #0009; border: 1px solid #ffffff44; backdrop-filter: blur(6px); text-transform: uppercase; color: #fff; }
+  .sold { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; background: repeating-linear-gradient(135deg, #000000b8 0 14px, #000000d2 14px 28px); color: #ff8097; font-weight: 900; font-size: 17px; letter-spacing: 2px; text-shadow: 0 2px 10px #000; }
+
+  .info { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 7px; flex: 1; }
+  .name { font-weight: 700; font-size: 15px; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .price { font-family: 'Lilita One', 'Poppins', sans-serif; font-size: 22px; background: linear-gradient(90deg, #4ade80, #b6f23d); -webkit-background-clip: text; background-clip: text; color: transparent; line-height: 1.1; }
+  .stk { font-size: 12px; color: var(--mut); }
+  .info .stk { align-self: flex-start; background: #ffffff12; padding: 3px 10px; border-radius: 999px; font-size: 11.5px; }
+
+  .btn { position: relative; border: 0; border-radius: 14px; padding: 12px 16px; font-size: 15px; font-weight: 800; color: #fff; background: linear-gradient(135deg, #ff4d6d, #e0264a 60%, #c81e45); box-shadow: 0 6px 16px #e0264a55, inset 0 1px 0 #ffffff55; text-shadow: 0 1px 2px #0005; cursor: pointer; font-family: inherit; transition: transform .12s, filter .2s; }
+  .btn:active:not(:disabled) { transform: scale(.96); filter: brightness(.95); }
+  .btn:disabled { background: #2b2646; color: #8a84a8; box-shadow: none; text-shadow: none; cursor: not-allowed; }
+  .btn.g { background: linear-gradient(145deg, #ffffff26, #ffffff0d); box-shadow: inset 0 1px 0 #ffffff2a; border: 1px solid #ffffff22; text-shadow: none; }
+  .btn.wa { background: linear-gradient(135deg, #3ee27a, #16a047); box-shadow: 0 6px 16px #16a04755, inset 0 1px 0 #ffffff55; }
+  .btn.dc { background: linear-gradient(135deg, #8896ff, #4a5bd6); box-shadow: 0 6px 16px #4a5bd655, inset 0 1px 0 #ffffff55; }
+  .btn.sm { padding: 8px 12px; font-size: 13px; border-radius: 11px; }
+
+  footer { text-align: center; padding: 22px 10px calc(26px + env(safe-area-inset-bottom)); }
+  footer a { color: #ffffff3d; font-size: 12.5px; letter-spacing: .6px; cursor: pointer; text-decoration: none; }
+
+  .modal { position: fixed; inset: 0; background: radial-gradient(circle at 50% 30%, #2b1a5acc, #000d); backdrop-filter: blur(6px); display: none; align-items: center; justify-content: center; z-index: 50; padding: 18px; }
+  .modal.on { display: flex; }
+  .modal.on .mbox { animation: pop .25s cubic-bezier(.2,1.2,.4,1); }
+  @keyframes pop { from { opacity: 0; transform: scale(.9) translateY(10px); } to { opacity: 1; transform: none; } }
+  .mbox { background: linear-gradient(180deg, #2a1f55, #1a1336); border: 1.5px solid #ffffff2e; border-radius: 24px; padding: 22px; width: 100%; max-width: 390px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 24px 60px #000a, 0 0 40px #8b5cf622; }
+  .mbox h3 { font-size: 21px; font-weight: 800; } .mbox p { font-size: 14px; color: #d9d3f2; line-height: 1.5; }
+  .err { color: #ff9aae; font-size: 14px; font-weight: 700; min-height: 18px; }
+
+  #adm { position: fixed; inset: 0; z-index: 60; background: radial-gradient(800px 400px at 80% -5%, #7c3aed33, transparent 60%), #0b0817; overflow-y: auto; display: none; padding: calc(14px + env(safe-area-inset-top)) 14px 40px; }
+  #adm.on { display: block; }
+  .wrap { max-width: 580px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+  .sec { background: linear-gradient(180deg, #1e173b, #161030); border: 1px solid var(--line); border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 11px; box-shadow: 0 8px 22px #0006; }
+  .sec h3 { font-size: 16px; font-weight: 800; color: #ffd60a; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+  .it { display: flex; gap: 10px; align-items: center; background: #ffffff0c; border: 1px solid #ffffff12; border-radius: 14px; padding: 10px; flex-wrap: wrap; }
+  .it .th { width: 56px; height: 56px; border-radius: 12px; background: linear-gradient(145deg, #3b2f6b, #241b45); display: grid; place-items: center; font-size: 26px; overflow: hidden; flex: none; }
+  .it .th img { width: 100%; height: 100%; object-fit: cover; }
+  .it .tx { flex: 1; min-width: 120px; font-size: 13.5px; color: #d9d3f2; } .it .tx b { display: block; font-size: 15px; color: #fff; }
+  .acts { display: flex; gap: 6px; flex-wrap: wrap; width: 100%; }
+
+  .toast { position: fixed; bottom: calc(22px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); background: #150f2bf2; border: 1px solid #ffffff3a; box-shadow: 0 10px 30px #000a; padding: 11px 20px; border-radius: 999px; font-weight: 700; font-size: 14px; z-index: 70; display: none; max-width: 90vw; text-align: center; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="row">
+    <div class="burger" id="burger" aria-label="Menu"><i></i><i></i><i></i></div>
+    <h1 id="ttl" style="flex:1">MM2 <span>CAPI</span> STORE</h1><button class="cartbtn" id="admBtn" aria-label="Admin" style="display:none" title="Painel ADM">🛠</button><button class="cartbtn" id="cartBtn" aria-label="Carrinho">🛒<b id="cartN">0</b></button>
+  </div>
+  <input id="q" type="search" placeholder="🔎 Pesquisar item..." autocomplete="off">
+</header>
+
+<div class="shade" id="shade"></div>
+<nav class="menu" id="menu"></nav>
+
+<div class="title" id="title"></div>
+<main class="grid" id="grid"><div class="empty">Carregando...</div></main>
+<footer><a id="admLink" style="display:none">🔒 ADM</a></footer>
+
+<!-- CARRINHO -->
+<div class="modal" id="cartM">
+  <div class="mbox" style="max-height:90vh;overflow-y:auto">
+    <h3>🛒 Seu carrinho</h3>
+    <div id="cartList" style="display:flex;flex-direction:column;gap:8px"></div>
+    <div class="price" id="cartTotal"></div>
+    <p>Pagamento por <b>Pix</b>. Coloque seu nick do Roblox, escolha onde pedir e a chave Pix é enviada no chat.</p>
+    <input id="bNick" placeholder="Seu nick no Roblox" autocomplete="off">
+    <div class="err" id="bErr"></div>
+    <button class="btn wa" id="bWa">Pedir no WhatsApp</button>
+    <button class="btn dc" id="bDc">Pedir no Discord</button>
+    <button class="btn g" id="bClose">Fechar</button>
+  </div>
+</div>
+
+<!-- INFO (horário / dúvidas) -->
+<div class="modal" id="infoM"><div class="mbox" style="max-height:90vh;overflow-y:auto"><h3 id="infoT"></h3><p id="infoB" style="white-space:pre-wrap;font-size:15px;opacity:1"></p><button class="btn g" id="infoX">Fechar</button></div></div>
+
+<!-- ADM -->
+<div id="adm"><div class="wrap" id="admBody"></div></div>
+
+<div class="toast" id="toast"></div>
+<input type="file" id="fixPhoto" accept="image/*" hidden>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+  import { getDatabase, ref, onValue, set, update, remove, push } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+  const app = initializeApp({
+    apiKey: "AIzaSyDKDMU0qGtkUZX8n-ukwLwz6eZ0ZuDCQ8A",
+    authDomain: "willian-efc07.firebaseapp.com",
+    databaseURL: "https://willian-efc07-default-rtdb.firebaseio.com",
+    projectId: "willian-efc07",
+    storageBucket: "willian-efc07.firebasestorage.app",
+    messagingSenderId: "425197862476",
+    appId: "1:425197862476:web:f50e895b8542b63e903ee9"
+  });
+  const auth = getAuth(app), db = getDatabase(app);
+  const $ = id => document.getElementById(id);
+  const money = v => 'R$ ' + Number(v).toFixed(2).replace('.', ',');
+  const EMO = { knife: '🔪', gun: '🔫', set: '🎁' };
+  const CATS = [['all', 'Todos'], ['godly', 'Godly'], ['ancient', 'Ancient'], ['vintage', 'Vintage'], ['sets', 'Sets'], null, ['gun', 'Só armas'], ['knife', 'Só facas'], null, ['hours', '🕒 Horário de funcionamento'], ['faq', '❓ Dúvidas']];
+  let items = [], cfg = {}, sales = [], cat = 'all', q = '', user = null;
+
+  /* ---------- Menu ---------- */
+  const menu = $('menu');
+  menu.innerHTML = '<h2>CATEGORIAS</h2>';
+  CATS.forEach(c => {
+    if (!c) { menu.appendChild(document.createElement('hr')); return; }
+    const b = document.createElement('button');
+    b.textContent = c[1]; b.dataset.k = c[0];
+    b.onclick = () => { toggleMenu(false); if (c[0] === 'hours' || c[0] === 'faq') { openInfo(c[0]); return; } cat = c[0]; q = ''; $('q').value = ''; render(); };
+    menu.appendChild(b);
+  });
+  function toggleMenu(on) { menu.classList.toggle('on', on); $('shade').classList.toggle('on', on); }
+  $('burger').onclick = () => toggleMenu(true);
+  $('shade').onclick = () => toggleMenu(false);
+  $('q').oninput = e => { q = e.target.value.trim().toLowerCase(); render(); };
+
+  /* ---------- Vitrine ---------- */
+  const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
+  function toast(t) { const e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => e.style.display = 'none', 2200); }
+  function thumb(x, el) {
+    if (x.img) { const im = document.createElement('img'); im.src = x.img; im.alt = x.n; im.loading = 'lazy'; el.appendChild(im); }
+    else el.append(EMO[x.t] || '🎁');
+  }
+  function match(x) {
+    if (q) return x.n.toLowerCase().includes(q);
+    if (cat === 'all') return true;
+    if (cat === 'gun' || cat === 'knife') return x.t === cat;
+    return x.c === cat;
+  }
+  function render() {
+    document.querySelectorAll('.menu button').forEach(b => b.classList.toggle('on', b.dataset.k === cat && !q));
+    const list = items.filter(match);
+    const label = q ? 'Resultados para "' + q + '"' : CATS.find(c => c && c[0] === cat)[1];
+    $('title').textContent = label;
+    $('title').appendChild(mk('small', '', list.length + (list.length === 1 ? ' item' : ' itens')));
+    const g = $('grid'); g.innerHTML = '';
+    if (!list.length) { g.appendChild(mk('div', 'empty', items.length ? 'Nenhum item encontrado.' : 'Nenhum produto cadastrado ainda.')); return; }
+    list.forEach(x => {
+      const out = !(x.s > 0);
+      const c = mk('div', 'card ' + x.c), ph = mk('div', 'ph');
+      thumb(x, ph); ph.appendChild(mk('span', 'tag', x.c));
+      if (out) ph.appendChild(mk('div', 'sold', 'ESGOTADO'));
+      const info = mk('div', 'info');
+      const b = mk('button', 'btn', out ? 'Esgotado' : '🛒 Adicionar'); b.disabled = out; b.onclick = () => addCart(x);
+      info.append(mk('div', 'name', x.n), mk('div', 'price', money(x.p)), mk('div', 'stk', out ? 'Sem estoque' : 'Estoque: ' + x.s), b);
+      c.append(ph, info); g.appendChild(c);
+    });
+  }
+  onValue(ref(db, 'store'), s => {
+    const v = s.val() || {};
+    cfg = v.config || {};
+    sales = Object.entries(v.sales || {}).map(([id, x]) => ({ id, ...x })).sort((a, b) => b.ts - a.ts);
+    items = Object.entries(v.items || {}).map(([id, x]) => ({ id, ...x })).sort((a, b) => (b.ts || 0) - (a.ts || 0));
+    $('admLink').style.display = cfg.hideAdm ? 'none' : ''; render(); updCart(); if ($('adm').classList.contains('on')) renderAdm();
+  }, () => { $('grid').innerHTML = ''; $('grid').appendChild(mk('div', 'empty', 'Não foi possível carregar a loja.')); });
+
+  /* ---------- Carrinho ---------- */
+  let cart = {};
+  try { cart = JSON.parse(localStorage.getItem('mm2cart') || '{}'); } catch (e) {}
+  const saveCart = () => { try { localStorage.setItem('mm2cart', JSON.stringify(cart)); } catch (e) {} };
+  const cartRows = () => Object.entries(cart).map(([id, n]) => ({ x: items.find(i => i.id === id), n })).filter(r => r.x && r.x.s > 0).map(r => ({ x: r.x, n: Math.min(r.n, r.x.s) }));
+  function updCart() { $('cartN').textContent = cartRows().reduce((a, r) => a + r.n, 0); if ($('cartM').classList.contains('on')) renderCart(); }
+  function addCart(x) { const n = (cart[x.id] || 0) + 1; if (n > x.s) return toast('Só tem ' + x.s + ' em estoque'); cart[x.id] = n; saveCart(); updCart(); toast('🛒 ' + x.n + ' adicionado'); }
+  function renderCart() {
+    const L = $('cartList'); L.innerHTML = ''; const rows = cartRows();
+    rows.forEach(({ x, n }) => {
+      const r = mk('div', 'it'), tx = mk('div', 'tx'); tx.append(mk('b', '', x.n), document.createTextNode(n + ' × ' + money(x.p) + ' = ' + money(n * x.p)));
+      const ac = mk('div', 'acts'), put = v => { if (v <= 0) delete cart[x.id]; else if (v <= x.s) cart[x.id] = v; saveCart(); updCart(); };
+      [['−', () => put(n - 1)], ['+', () => put(n + 1)], ['🗑', () => put(0)]].forEach(([t, f]) => { const b = mk('button', 'btn g sm', t); b.onclick = f; ac.appendChild(b); });
+      r.append(tx, ac); L.appendChild(r);
+    });
+    if (!rows.length) L.appendChild(mk('div', 'stk', 'Seu carrinho está vazio.'));
+    $('cartTotal').textContent = 'Total: ' + money(rows.reduce((a, r) => a + r.n * r.x.p, 0));
+    $('bWa').style.display = cfg.wa && rows.length ? '' : 'none'; $('bDc').style.display = cfg.dc && rows.length ? '' : 'none';
+    $('bErr').textContent = rows.length && !cfg.wa && !cfg.dc ? 'A loja ainda não tem contato configurado.' : '';
+  }
+  $('cartBtn').onclick = () => { renderCart(); $('cartM').classList.add('on'); };
+  $('bClose').onclick = () => $('cartM').classList.remove('on');
+  function order(nick) { const rows = cartRows(); return 'Olá! Quero comprar na MM2 CAPI STORE:\n' + rows.map(r => `• ${r.n}x ${r.x.n} — ${money(r.n * r.x.p)}`).join('\n') + '\nTotal: ' + money(rows.reduce((a, r) => a + r.n * r.x.p, 0)) + '\nMeu nick no Roblox: ' + nick; }
+  function nickOk() { const n = $('bNick').value.trim(); if (!n) { $('bErr').textContent = 'Digite seu nick do Roblox'; return null; } return n; }
+  $('bWa').onclick = () => { const n = nickOk(); if (n) window.open('https://wa.me/' + cfg.wa.replace(/\D/g, '') + '?text=' + encodeURIComponent(order(n)), '_blank'); };
+  $('bDc').onclick = async () => { const n = nickOk(); if (!n) return; try { await navigator.clipboard.writeText(order(n)); } catch (e) {} $('bErr').textContent = 'Mensagem copiada! Cole no Discord.'; window.open(cfg.dc, '_blank'); };
+
+  /* ---------- Horário e dúvidas ---------- */
+  const FAQ = 'COMO COMPRAR\n1. Escolha os itens e toque em "🛒 Adicionar".\n2. Abra o carrinho (🛒 no topo), digite seu nick do Roblox e toque em Pedir no WhatsApp ou Discord.\n3. Eu te envio a chave Pix no chat.\n4. Com o pagamento confirmado, o item é entregue por troca no jogo.\n\nFORMA DE PAGAMENTO\nPix.\n\nITEM ESGOTADO?\nAparece ESGOTADO e não dá para comprar até voltar ao estoque.\n\nQUANDO RESPONDEM?\nNo horário de funcionamento (veja em ☰ > Horário).';
+  function openInfo(k) { $('infoT').textContent = k === 'hours' ? '🕒 Horário de funcionamento' : '❓ Dúvidas'; $('infoB').textContent = k === 'hours' ? (cfg.hours || 'Horário ainda não informado.') : (cfg.faq || FAQ); $('infoM').classList.add('on'); }
+  $('infoX').onclick = () => $('infoM').classList.remove('on');
+
+  /* ---------- ADM ---------- */
+  onAuthStateChanged(auth, u => {
+    user = u;
+    $('admBtn').style.display = u ? '' : 'none';
+    if ($('adm').classList.contains('on')) renderAdm();
+  });
+  const openAdm = () => { $('adm').classList.add('on'); renderAdm(); };
+  $('admBtn').onclick = openAdm;
+  $('admLink').onclick = openAdm;
+  let taps = 0, tapT; // 5 toques no título também abrem o ADM
+  $('ttl').onclick = () => { taps++; clearTimeout(tapT); tapT = setTimeout(() => taps = 0, 1500); if (taps >= 5) { taps = 0; openAdm(); } };
+  if (location.hash === '#adm') openAdm();
+  const field = (ph, type = 'text', val = '') => { const i = mk('input'); i.placeholder = ph; i.type = type; i.value = val; i.autocomplete = 'off'; return i; };
+  const sel = (opts) => { const s = mk('select'); opts.forEach(([v, l]) => s.add(new Option(l, v))); return s; };
+  const shrink = file => new Promise(res => { const im = new Image(); im.onload = () => { const k = Math.min(1, 320 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = im.width * k; c.height = im.height * k; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', .75)); }; im.src = URL.createObjectURL(file); });
+  const fail = e => alert(e && e.code === 'PERMISSION_DENIED' ? 'Sem permissão. Confira se o UID do admin está nas regras do banco.' : 'Erro: ' + (e.message || e));
+
+  function renderAdm() {
+    const B = $('admBody'); B.innerHTML = '';
+    const top = mk('div', 'row'); top.style.justifyContent = 'space-between';
+    top.append(mk('h1', '', '🛠 ADM'));
+    const x = mk('button', 'btn g sm', '✕ Fechar'); x.onclick = () => $('adm').classList.remove('on'); top.appendChild(x);
+    B.appendChild(top);
+
+    if (!user) {
+      const s = mk('div', 'sec'), em = field('E-mail do admin', 'email'), pw = field('Senha', 'password'), er = mk('div', 'err'), go = mk('button', 'btn', 'Entrar');
+      go.onclick = async () => { er.textContent = ''; try { await signInWithEmailAndPassword(auth, em.value.trim(), pw.value); } catch (e) { er.textContent = 'E-mail ou senha incorretos'; } };
+      s.append(mk('h3', '', 'Entrar como administrador'), em, pw, er, go); B.appendChild(s); return;
+    }
+    const out = mk('button', 'btn g sm', 'Sair da conta (' + (user.email || '') + ')'); out.onclick = () => signOut(auth); B.appendChild(out);
+
+    // adicionar item
+    const a = mk('div', 'sec'); a.appendChild(mk('h3', '', '➕ Adicionar item'));
+    const nm = field('Nome do item'), ct = sel([['godly', 'Godly'], ['ancient', 'Ancient'], ['vintage', 'Vintage'], ['sets', 'Sets']]),
+      tp = sel([['knife', 'Faca'], ['gun', 'Arma'], ['set', 'Set (arma + faca)']]), pr = field('Valor em R$ (ex: 25.50)', 'number'), st = field('Estoque (quantidade)', 'number', '1'),
+      fl = field('Foto', 'file'), url = field('...ou cole o link da foto');
+    fl.accept = 'image/*'; pr.step = '0.01';
+    const pv = mk('div', 'th'); let data = '';
+    fl.onchange = async () => { if (fl.files[0]) { data = await shrink(fl.files[0]); pv.innerHTML = ''; thumb({ img: data }, pv); } };
+    const add = mk('button', 'btn', 'Adicionar à loja');
+    add.onclick = async () => {
+      const p = parseFloat(pr.value), s = parseInt(st.value);
+      if (!nm.value.trim() || !(p >= 0) || !(s >= 0)) return alert('Preencha nome, valor e estoque.');
+      try { await set(push(ref(db, 'store/items')), { n: nm.value.trim(), c: ct.value, t: tp.value, p, s, img: data || url.value.trim(), ts: Date.now() }); nm.value = pr.value = url.value = ''; st.value = 1; data = ''; pv.innerHTML = ''; fl.value = ''; } catch (e) { fail(e); }
+    };
+    a.append(nm, ct, tp, pr, st, mk('div', 'stk', 'Foto da galeria:'), fl, pv, url, add); B.appendChild(a);
+
+    // lista
+    const l = mk('div', 'sec'); l.appendChild(mk('h3', '', '📦 Itens e estoque (' + items.length + ')'));
+    items.forEach(x => {
+      const r = mk('div', 'it'), th = mk('div', 'th'); thumb(x, th);
+      const tx = mk('div', 'tx'); tx.append(mk('b', '', x.n), document.createTextNode(`${x.c} · ${EMO[x.t] || ''} · ${money(x.p)} · estoque ${x.s}`));
+      const ac = mk('div', 'acts'), U = (o) => update(ref(db, 'store/items/' + x.id), o).catch(fail);
+      const btn = (t, f) => { const b = mk('button', 'btn g sm', t); b.onclick = f; ac.appendChild(b); };
+      btn('−1', () => U({ s: Math.max(0, x.s - 1) })); btn('+1', () => U({ s: x.s + 1 })); btn('Esgotar', () => U({ s: 0 }));
+      btn('💲 Valor', () => { const v = parseFloat(prompt('Novo valor em R$:', x.p)); if (v >= 0) U({ p: v }); });
+      btn('📦 Estoque', () => { const v = parseInt(prompt('Novo estoque:', x.s)); if (v >= 0) U({ s: v }); });
+      btn('📷 Foto', () => { fixId = x.id; $('fixPhoto').click(); });
+      btn('💰 Vendi', () => {
+        const n = parseInt(prompt('Quantas unidades vendeu?', '1')); if (!(n > 0)) return;
+        if (n > x.s && !confirm('O estoque é só ' + x.s + '. Registrar mesmo assim?')) return;
+        const v = parseFloat(prompt('Valor total recebido (R$):', (x.p * n).toFixed(2))); if (!(v >= 0)) return;
+        const who = prompt('Nick do cliente (opcional):', '') || '', id = push(ref(db, 'store/sales')).key;
+        update(ref(db, 'store'), { ['sales/' + id]: { t: 'venda', d: n + 'x ' + x.n, v, who, ts: Date.now() }, ['items/' + x.id + '/s']: Math.max(0, x.s - n) }).catch(fail);
+      });
+      btn('🗑 Remover', () => { if (confirm('Remover "' + x.n + '" da loja?')) remove(ref(db, 'store/items/' + x.id)).catch(fail); });
+      r.append(th, tx, ac); l.appendChild(r);
+    });
+    if (!items.length) l.appendChild(mk('div', 'stk', 'Nenhum item ainda.'));
+    B.appendChild(l);
+
+    // contabilidade
+    const A2 = mk('div', 'sec'); A2.appendChild(mk('h3', '', '💰 Contabilidade'));
+    const d0 = new Date(), day = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate()).getTime(), mon = new Date(d0.getFullYear(), d0.getMonth(), 1).getTime();
+    [['Hoje', day], ['Últimos 7 dias', Date.now() - 6048e5], ['Este mês', mon], ['Total', 0]].forEach(([lb, from]) => {
+      const L2 = sales.filter(z => z.ts >= from), sum = t => L2.filter(z => z.t === t).reduce((a, z) => a + z.v, 0), r = mk('div', 'it'), tx = mk('div', 'tx');
+      tx.append(mk('b', '', lb), document.createTextNode(`Vendas ${money(sum('venda'))} · Despesas ${money(sum('despesa'))} · Lucro ${money(sum('venda') - sum('despesa'))}`)); r.appendChild(tx); A2.appendChild(r);
+    });
+    const ed = field('Descrição da despesa'), ev = field('Valor da despesa em R$', 'number'), eb = mk('button', 'btn g', '➖ Registrar despesa'); ev.step = '0.01';
+    eb.onclick = () => { const v = parseFloat(ev.value); if (!ed.value.trim() || !(v > 0)) return alert('Preencha descrição e valor.'); set(push(ref(db, 'store/sales')), { t: 'despesa', d: ed.value.trim(), v, ts: Date.now() }).then(() => { ed.value = ev.value = ''; }).catch(fail); };
+    A2.append(ed, ev, eb, mk('div', 'stk', 'Para registrar uma venda use o botão 💰 Vendi no item (ele também baixa o estoque). Histórico (últimos 30):'));
+    sales.slice(0, 30).forEach(z => {
+      const r = mk('div', 'it'), tx = mk('div', 'tx'), del = mk('button', 'btn g sm', '🗑');
+      tx.append(mk('b', '', (z.t === 'venda' ? '🟢 ' : '🔴 ') + money(z.v)), document.createTextNode(z.d + (z.who ? ' · ' + z.who : '') + ' · ' + new Date(z.ts).toLocaleString('pt-BR')));
+      del.onclick = () => { if (confirm('Apagar este registro? (o estoque não volta)')) remove(ref(db, 'store/sales/' + z.id)).catch(fail); };
+      r.append(tx, del); A2.appendChild(r);
+    });
+    if (!sales.length) A2.appendChild(mk('div', 'stk', 'Nenhum registro ainda.'));
+    B.appendChild(A2);
+
+    // contatos
+    const c = mk('div', 'sec'); c.appendChild(mk('h3', '', '💬 Contato, horário e dúvidas'));
+    const wa = field('WhatsApp com DDI+DDD (ex: 5511999999999)', 'text', cfg.wa || ''), dc = field('Link do seu Discord (convite ou perfil)', 'text', cfg.dc || '');
+    const hr = mk('textarea'), fq = mk('textarea'), sv = mk('button', 'btn', 'Salvar');
+    hr.placeholder = 'Horário de funcionamento (aparece para os clientes). Ex:\nSeg a Sex: 14h às 22h\nSáb e Dom: 10h às 23h'; hr.value = cfg.hours || '';
+    fq.placeholder = 'Texto das Dúvidas (deixe vazio para usar o texto padrão)'; fq.value = cfg.faq || '';
+    sv.onclick = () => update(ref(db, 'store/config'), { wa: wa.value.replace(/\D/g, ''), dc: dc.value.trim(), hours: hr.value.trim(), faq: fq.value.trim() }).then(() => alert('Salvo!')).catch(fail);
+    c.append(wa, dc, mk('div', 'stk', 'Horário de funcionamento:'), hr, mk('div', 'stk', 'Texto das Dúvidas:'), fq, sv); B.appendChild(c);
+
+    // visibilidade do botão ADM
+    const V = mk('div', 'sec'); V.appendChild(mk('h3', '', '👁 Botão ADM na loja'));
+    const tg = mk('button', cfg.hideAdm ? 'btn' : 'btn g', cfg.hideAdm ? '🚫 Escondido para todos (toque para mostrar)' : '✅ Visível para todos (toque para esconder)');
+    tg.onclick = () => { if (!cfg.hideAdm && !confirm('Esconder o botão ADM em todos os celulares?\nPara voltar: toque 5 vezes no título MM2 CAPI STORE ou abra o link da loja com #adm no final.')) return; update(ref(db, 'store/config'), { hideAdm: !cfg.hideAdm }).catch(fail); };
+    V.append(tg, mk('div', 'stk', 'Com o botão escondido, entre no ADM tocando 5 vezes seguidas no título "MM2 CAPI STORE" ou abrindo o link da loja com #adm no final.'));
+    B.appendChild(V);
+  }
+  let fixId = null;
+  $('fixPhoto').onchange = async e => { const f = e.target.files[0]; if (f && fixId) update(ref(db, 'store/items/' + fixId), { img: await shrink(f) }).catch(fail); e.target.value = ''; };
+</script>
+</body>
+</html>
