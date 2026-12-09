@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MM2 CAPI STORE</title>
+<style>
+  :root { --bg:#0e0b1a; --card:#1a1530; --acc:#ff3b5c; --txt:#f4f1ff; }
+  * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+  body { background: radial-gradient(circle at 50% -10%, #2d1c5c, var(--bg) 60%) fixed; color: var(--txt); font-family: system-ui, -apple-system, "Segoe UI", Arial, sans-serif; min-height: 100vh; }
+  header { position: sticky; top: 0; z-index: 10; background: rgba(14,11,26,.93); backdrop-filter: blur(10px); padding: calc(10px + env(safe-area-inset-top)) 14px 12px; border-bottom: 1px solid #ffffff1a; display: flex; flex-direction: column; gap: 10px; }
+  .row { display: flex; align-items: center; gap: 10px; }
+  .burger { width: 44px; height: 44px; border-radius: 12px; border: 2px solid #ffffff33; background: #ffffff10; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 5px; cursor: pointer; flex: none; }
+  .burger i { display: block; width: 22px; height: 3px; border-radius: 3px; background: #fff; }
+  h1 { font-size: clamp(20px, 6vw, 28px); font-weight: 900; letter-spacing: 1.5px; text-transform: uppercase; }
+  h1 span { color: var(--acc); }
+  input, select { width: 100%; padding: 12px 14px; border-radius: 12px; border: 2px solid #ffffff2e; background: #ffffff12; color: #fff; font-size: 16px; outline: none; font-family: inherit; }
+  select option { color: #111; }
+  input:focus, select:focus { border-color: var(--acc); }
+  input::placeholder { color: #cfc8ee99; }
+  .shade { position: fixed; inset: 0; background: #000a; opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 20; }
+  .shade.on { opacity: 1; pointer-events: auto; }
+  .menu { position: fixed; top: 0; bottom: 0; left: 0; width: 76%; max-width: 300px; background: #150f2b; border-right: 2px solid #ffffff22; z-index: 30; padding: calc(18px + env(safe-area-inset-top)) 16px 20px; transform: translateX(-105%); transition: transform .25s; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+  .menu.on { transform: none; }
+  .menu h2 { font-size: 13px; letter-spacing: 2px; opacity: .6; }
+  .menu hr { border: 0; border-top: 1px solid #ffffff22; margin: 4px 0; }
+  .menu button { text-align: left; font-size: 18px; font-weight: 800; padding: 13px 16px; border-radius: 14px; border: 2px solid #ffffff22; background: #ffffff0d; color: #fff; cursor: pointer; }
+  .menu button.on { background: var(--acc); border-color: #fff; }
+  .title { padding: 16px 16px 0; font-size: 18px; font-weight: 800; }
+  .title small { opacity: .6; font-weight: 600; font-size: 14px; margin-left: 6px; }
+  .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; padding: 14px; max-width: 1100px; margin: 0 auto; }
+  @media (min-width: 640px) { .grid { grid-template-columns: repeat(3, 1fr); } }
+  @media (min-width: 900px) { .grid { grid-template-columns: repeat(4, 1fr); } }
+  .card { background: var(--card); border: 1px solid #ffffff1a; border-radius: 16px; overflow: hidden; box-shadow: 0 6px 16px #0005; display: flex; flex-direction: column; }
+  .ph { aspect-ratio: 1; display: grid; place-items: center; font-size: 58px; position: relative; }
+  .ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .godly .ph { background: linear-gradient(145deg, #7c3aed, #2b1565); }
+  .ancient .ph { background: linear-gradient(145deg, #f59e0b, #7a3b05); }
+  .vintage .ph { background: linear-gradient(145deg, #14b8a6, #0b4a4a); }
+  .sets .ph { background: linear-gradient(145deg, #ec4899, #5b1346); }
+  .tag { position: absolute; top: 8px; left: 8px; font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 8px; background: #000a; letter-spacing: .5px; text-transform: uppercase; }
+  .sold { position: absolute; inset: 0; background: #000b; display: grid; place-items: center; font-weight: 900; font-size: 18px; letter-spacing: 1px; color: #ff8097; }
+  .info { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 5px; flex: 1; }
+  .name { font-weight: 800; font-size: 15px; line-height: 1.2; }
+  .price { font-weight: 900; font-size: 17px; color: #4ade80; }
+  .stk { font-size: 12px; opacity: .6; }
+  .btn { border: 0; border-radius: 12px; padding: 11px 14px; font-size: 15px; font-weight: 800; color: #fff; background: linear-gradient(#ff5d7a, #e0264a); cursor: pointer; font-family: inherit; }
+  .btn:disabled { background: #444; color: #aaa; cursor: not-allowed; }
+  .btn.g { background: #ffffff1c; } .btn.wa { background: linear-gradient(#34d36b, #1a9c47); } .btn.dc { background: linear-gradient(#7b8cff, #4a5bd6); } .btn.sm { padding: 7px 10px; font-size: 13px; }
+  .empty { grid-column: 1 / -1; text-align: center; padding: 50px 10px; opacity: .7; }
+  footer { text-align: center; padding: 20px 10px calc(24px + env(safe-area-inset-bottom)); }
+  footer a { color: #ffffff55; font-size: 13px; cursor: pointer; text-decoration: none; }
+  .modal { position: fixed; inset: 0; background: #000b; backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; z-index: 50; padding: 18px; }
+  .modal.on { display: flex; }
+  .mbox { background: #231a45; border: 2px solid #ffffff33; border-radius: 20px; padding: 20px; width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 12px; }
+  .mbox h3 { font-size: 20px; } .mbox p { font-size: 14px; opacity: .8; line-height: 1.4; }
+  .err { color: #ffb4b4; font-size: 14px; font-weight: 700; min-height: 18px; }
+  #adm { position: fixed; inset: 0; z-index: 60; background: #0e0b1a; overflow-y: auto; display: none; padding: calc(14px + env(safe-area-inset-top)) 14px 40px; }
+  #adm.on { display: block; }
+  .wrap { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+  .sec { background: #1a1530; border: 1px solid #ffffff1a; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .sec h3 { font-size: 16px; color: #ffd60a; }
+  .it { display: flex; gap: 10px; align-items: center; background: #ffffff0d; border-radius: 12px; padding: 8px; flex-wrap: wrap; }
+  .it .th { width: 52px; height: 52px; border-radius: 10px; background: #333; display: grid; place-items: center; font-size: 26px; overflow: hidden; flex: none; }
+  .it .th img { width: 100%; height: 100%; object-fit: cover; }
+  .it .tx { flex: 1; min-width: 120px; font-size: 14px; } .it .tx b { display: block; font-size: 15px; }
+  .acts { display: flex; gap: 6px; flex-wrap: wrap; width: 100%; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="row">
+    <div class="burger" id="burger" aria-label="Menu"><i></i><i></i><i></i></div>
+    <h1>MM2 <span>CAPI</span> STORE</h1>
+  </div>
+  <input id="q" type="search" placeholder="🔎 Pesquisar item..." autocomplete="off">
+</header>
+
+<div class="shade" id="shade"></div>
+<nav class="menu" id="menu"></nav>
+
+<div class="title" id="title"></div>
+<main class="grid" id="grid"><div class="empty">Carregando...</div></main>
+<footer><a id="admLink">🔒 ADM</a></footer>
+
+<!-- COMPRAR -->
+<div class="modal" id="buy">
+  <div class="mbox">
+    <h3 id="bName"></h3>
+    <div class="price" id="bPrice"></div>
+    <p>Pagamento por <b>Pix</b>. Coloque seu nick do Roblox, escolha onde quer pedir e a chave Pix é enviada no chat.</p>
+    <input id="bNick" placeholder="Seu nick no Roblox" autocomplete="off">
+    <div class="err" id="bErr"></div>
+    <button class="btn wa" id="bWa">Pedir no WhatsApp</button>
+    <button class="btn dc" id="bDc">Pedir no Discord</button>
+    <button class="btn g" id="bClose">Cancelar</button>
+  </div>
+</div>
+
+<!-- ADM -->
+<div id="adm"><div class="wrap" id="admBody"></div></div>
+
+<input type="file" id="fixPhoto" accept="image/*" hidden>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+  import { getDatabase, ref, onValue, set, update, remove, push } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+  const app = initializeApp({
+    apiKey: "AIzaSyDKDMU0qGtkUZX8n-ukwLwz6eZ0ZuDCQ8A",
+    authDomain: "willian-efc07.firebaseapp.com",
+    databaseURL: "https://willian-efc07-default-rtdb.firebaseio.com",
+    projectId: "willian-efc07",
+    storageBucket: "willian-efc07.firebasestorage.app",
+    messagingSenderId: "425197862476",
+    appId: "1:425197862476:web:f50e895b8542b63e903ee9"
+  });
+  const auth = getAuth(app), db = getDatabase(app);
+  const $ = id => document.getElementById(id);
+  const money = v => 'R$ ' + Number(v).toFixed(2).replace('.', ',');
+  const EMO = { knife: '🔪', gun: '🔫', set: '🎁' };
+  const CATS = [['all', 'Todos'], ['godly', 'Godly'], ['ancient', 'Ancient'], ['vintage', 'Vintage'], ['sets', 'Sets'], null, ['gun', 'Só armas'], ['knife', 'Só facas']];
+  let items = [], cfg = {}, cat = 'all', q = '', user = null;
+
+  /* ---------- Menu ---------- */
+  const menu = $('menu');
+  menu.innerHTML = '<h2>CATEGORIAS</h2>';
+  CATS.forEach(c => {
+    if (!c) { menu.appendChild(document.createElement('hr')); return; }
+    const b = document.createElement('button');
+    b.textContent = c[1]; b.dataset.k = c[0];
+    b.onclick = () => { cat = c[0]; q = ''; $('q').value = ''; toggleMenu(false); render(); };
+    menu.appendChild(b);
+  });
+  function toggleMenu(on) { menu.classList.toggle('on', on); $('shade').classList.toggle('on', on); }
+  $('burger').onclick = () => toggleMenu(true);
+  $('shade').onclick = () => toggleMenu(false);
+  $('q').oninput = e => { q = e.target.value.trim().toLowerCase(); render(); };
+
+  /* ---------- Vitrine ---------- */
+  const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
+  function thumb(x, el) {
+    if (x.img) { const im = document.createElement('img'); im.src = x.img; im.alt = x.n; im.loading = 'lazy'; el.appendChild(im); }
+    else el.append(EMO[x.t] || '🎁');
+  }
+  function match(x) {
+    if (q) return x.n.toLowerCase().includes(q);
+    if (cat === 'all') return true;
+    if (cat === 'gun' || cat === 'knife') return x.t === cat;
+    return x.c === cat;
+  }
+  function render() {
+    document.querySelectorAll('.menu button').forEach(b => b.classList.toggle('on', b.dataset.k === cat && !q));
+    const list = items.filter(match);
+    const label = q ? 'Resultados para "' + q + '"' : CATS.find(c => c && c[0] === cat)[1];
+    $('title').textContent = label;
+    $('title').appendChild(mk('small', '', list.length + (list.length === 1 ? ' item' : ' itens')));
+    const g = $('grid'); g.innerHTML = '';
+    if (!list.length) { g.appendChild(mk('div', 'empty', items.length ? 'Nenhum item encontrado.' : 'Nenhum produto cadastrado ainda.')); return; }
+    list.forEach(x => {
+      const out = !(x.s > 0);
+      const c = mk('div', 'card ' + x.c), ph = mk('div', 'ph');
+      thumb(x, ph); ph.appendChild(mk('span', 'tag', x.c));
+      if (out) ph.appendChild(mk('div', 'sold', 'ESGOTADO'));
+      const info = mk('div', 'info');
+      const b = mk('button', 'btn', out ? 'Esgotado' : 'Comprar'); b.disabled = out; b.onclick = () => openBuy(x);
+      info.append(mk('div', 'name', x.n), mk('div', 'price', money(x.p)), mk('div', 'stk', out ? 'Sem estoque' : 'Estoque: ' + x.s), b);
+      c.append(ph, info); g.appendChild(c);
+    });
+  }
+  onValue(ref(db, 'store'), s => {
+    const v = s.val() || {};
+    cfg = v.config || {};
+    items = Object.entries(v.items || {}).map(([id, x]) => ({ id, ...x })).sort((a, b) => (b.ts || 0) - (a.ts || 0));
+    render(); if ($('adm').classList.contains('on')) renderAdm();
+  }, () => { $('grid').innerHTML = ''; $('grid').appendChild(mk('div', 'empty', 'Não foi possível carregar a loja.')); });
+
+  /* ---------- Comprar (Pix pelo WhatsApp/Discord) ---------- */
+  let buying = null;
+  function openBuy(x) {
+    buying = x; $('bName').textContent = x.n; $('bPrice').textContent = money(x.p); $('bErr').textContent = '';
+    $('bWa').style.display = cfg.wa ? '' : 'none'; $('bDc').style.display = cfg.dc ? '' : 'none';
+    if (!cfg.wa && !cfg.dc) $('bErr').textContent = 'A loja ainda não tem contato configurado.';
+    $('buy').classList.add('on');
+  }
+  const msg = nick => `Olá! Quero comprar na MM2 CAPI STORE:\nItem: ${buying.n}\nValor: ${money(buying.p)}\nMeu nick no Roblox: ${nick}`;
+  function nickOk() { const n = $('bNick').value.trim(); if (!n) { $('bErr').textContent = 'Digite seu nick do Roblox'; return null; } return n; }
+  $('bWa').onclick = () => { const n = nickOk(); if (n) window.open('https://wa.me/' + cfg.wa.replace(/\D/g, '') + '?text=' + encodeURIComponent(msg(n)), '_blank'); };
+  $('bDc').onclick = async () => { const n = nickOk(); if (!n) return; try { await navigator.clipboard.writeText(msg(n)); } catch (e) {} $('bErr').textContent = 'Mensagem copiada! Cole no Discord.'; window.open(cfg.dc, '_blank'); };
+  $('bClose').onclick = () => $('buy').classList.remove('on');
+
+  /* ---------- ADM ---------- */
+  onAuthStateChanged(auth, u => { user = u; if ($('adm').classList.contains('on')) renderAdm(); });
+  $('admLink').onclick = () => { $('adm').classList.add('on'); renderAdm(); };
+  const field = (ph, type = 'text', val = '') => { const i = mk('input'); i.placeholder = ph; i.type = type; i.value = val; i.autocomplete = 'off'; return i; };
+  const sel = (opts) => { const s = mk('select'); opts.forEach(([v, l]) => s.add(new Option(l, v))); return s; };
+  const shrink = file => new Promise(res => { const im = new Image(); im.onload = () => { const k = Math.min(1, 320 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = im.width * k; c.height = im.height * k; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', .75)); }; im.src = URL.createObjectURL(file); });
+  const fail = e => alert(e && e.code === 'PERMISSION_DENIED' ? 'Sem permissão. Confira se o UID do admin está nas regras do banco.' : 'Erro: ' + (e.message || e));
+
+  function renderAdm() {
+    const B = $('admBody'); B.innerHTML = '';
+    const top = mk('div', 'row'); top.style.justifyContent = 'space-between';
+    top.append(mk('h1', '', '🛠 ADM'));
+    const x = mk('button', 'btn g sm', '✕ Fechar'); x.onclick = () => $('adm').classList.remove('on'); top.appendChild(x);
+    B.appendChild(top);
+
+    if (!user) {
+      const s = mk('div', 'sec'), em = field('E-mail do admin', 'email'), pw = field('Senha', 'password'), er = mk('div', 'err'), go = mk('button', 'btn', 'Entrar');
+      go.onclick = async () => { er.textContent = ''; try { await signInWithEmailAndPassword(auth, em.value.trim(), pw.value); } catch (e) { er.textContent = 'E-mail ou senha incorretos'; } };
+      s.append(mk('h3', '', 'Entrar como administrador'), em, pw, er, go); B.appendChild(s); return;
+    }
+    const out = mk('button', 'btn g sm', 'Sair da conta (' + (user.email || '') + ')'); out.onclick = () => signOut(auth); B.appendChild(out);
+
+    // adicionar item
+    const a = mk('div', 'sec'); a.appendChild(mk('h3', '', '➕ Adicionar item'));
+    const nm = field('Nome do item'), ct = sel([['godly', 'Godly'], ['ancient', 'Ancient'], ['vintage', 'Vintage'], ['sets', 'Sets']]),
+      tp = sel([['knife', 'Faca'], ['gun', 'Arma'], ['set', 'Set (arma + faca)']]), pr = field('Valor em R$ (ex: 25.50)', 'number'), st = field('Estoque (quantidade)', 'number', '1'),
+      fl = field('Foto', 'file'), url = field('...ou cole o link da foto');
+    fl.accept = 'image/*'; pr.step = '0.01';
+    const pv = mk('div', 'th'); let data = '';
+    fl.onchange = async () => { if (fl.files[0]) { data = await shrink(fl.files[0]); pv.innerHTML = ''; thumb({ img: data }, pv); } };
+    const add = mk('button', 'btn', 'Adicionar à loja');
+    add.onclick = async () => {
+      const p = parseFloat(pr.value), s = parseInt(st.value);
+      if (!nm.value.trim() || !(p >= 0) || !(s >= 0)) return alert('Preencha nome, valor e estoque.');
+      try { await set(push(ref(db, 'store/items')), { n: nm.value.trim(), c: ct.value, t: tp.value, p, s, img: data || url.value.trim(), ts: Date.now() }); nm.value = pr.value = url.value = ''; st.value = 1; data = ''; pv.innerHTML = ''; fl.value = ''; } catch (e) { fail(e); }
+    };
+    a.append(nm, ct, tp, pr, st, mk('div', 'stk', 'Foto da galeria:'), fl, pv, url, add); B.appendChild(a);
+
+    // lista
+    const l = mk('div', 'sec'); l.appendChild(mk('h3', '', '📦 Itens e estoque (' + items.length + ')'));
+    items.forEach(x => {
+      const r = mk('div', 'it'), th = mk('div', 'th'); thumb(x, th);
+      const tx = mk('div', 'tx'); tx.append(mk('b', '', x.n), document.createTextNode(`${x.c} · ${EMO[x.t] || ''} · ${money(x.p)} · estoque ${x.s}`));
+      const ac = mk('div', 'acts'), U = (o) => update(ref(db, 'store/items/' + x.id), o).catch(fail);
+      const btn = (t, f) => { const b = mk('button', 'btn g sm', t); b.onclick = f; ac.appendChild(b); };
+      btn('−1', () => U({ s: Math.max(0, x.s - 1) })); btn('+1', () => U({ s: x.s + 1 })); btn('Esgotar', () => U({ s: 0 }));
+      btn('💲 Valor', () => { const v = parseFloat(prompt('Novo valor em R$:', x.p)); if (v >= 0) U({ p: v }); });
+      btn('📦 Estoque', () => { const v = parseInt(prompt('Novo estoque:', x.s)); if (v >= 0) U({ s: v }); });
+      btn('📷 Foto', () => { fixId = x.id; $('fixPhoto').click(); });
+      btn('🗑 Remover', () => { if (confirm('Remover "' + x.n + '" da loja?')) remove(ref(db, 'store/items/' + x.id)).catch(fail); });
+      r.append(th, tx, ac); l.appendChild(r);
+    });
+    if (!items.length) l.appendChild(mk('div', 'stk', 'Nenhum item ainda.'));
+    B.appendChild(l);
+
+    // contatos
+    const c = mk('div', 'sec'); c.appendChild(mk('h3', '', '💬 Contato para pedidos'));
+    const wa = field('WhatsApp com DDI+DDD (ex: 5511999999999)', 'text', cfg.wa || ''), dc = field('Link do seu Discord (convite ou perfil)', 'text', cfg.dc || '');
+    const sv = mk('button', 'btn', 'Salvar contatos'); sv.onclick = () => update(ref(db, 'store/config'), { wa: wa.value.replace(/\D/g, ''), dc: dc.value.trim() }).then(() => alert('Salvo!')).catch(fail);
+    c.append(wa, dc, sv); B.appendChild(c);
+  }
+  let fixId = null;
+  $('fixPhoto').onchange = async e => { const f = e.target.files[0]; if (f && fixId) update(ref(db, 'store/items/' + fixId), { img: await shrink(f) }).catch(fail); e.target.value = ''; };
+</script>
+</body>
+</html>
