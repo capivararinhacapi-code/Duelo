@@ -14,9 +14,10 @@
   .burger i { display: block; width: 22px; height: 3px; border-radius: 3px; background: #fff; }
   h1 { font-size: clamp(20px, 6vw, 28px); font-weight: 900; letter-spacing: 1.5px; text-transform: uppercase; }
   h1 span { color: var(--acc); }
-  input, select { width: 100%; padding: 12px 14px; border-radius: 12px; border: 2px solid #ffffff2e; background: #ffffff12; color: #fff; font-size: 16px; outline: none; font-family: inherit; }
+  input, select, textarea { width: 100%; padding: 12px 14px; border-radius: 12px; border: 2px solid #ffffff2e; background: #ffffff12; color: #fff; font-size: 16px; outline: none; font-family: inherit; }
   select option { color: #111; }
-  input:focus, select:focus { border-color: var(--acc); }
+  input:focus, select:focus, textarea:focus { border-color: var(--acc); }
+  textarea { min-height: 90px; resize: vertical; }
   input::placeholder { color: #cfc8ee99; }
   .shade { position: fixed; inset: 0; background: #000a; opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 20; }
   .shade.on { opacity: 1; pointer-events: auto; }
@@ -65,6 +66,10 @@
   .it .th img { width: 100%; height: 100%; object-fit: cover; }
   .it .tx { flex: 1; min-width: 120px; font-size: 14px; } .it .tx b { display: block; font-size: 15px; }
   .acts { display: flex; gap: 6px; flex-wrap: wrap; width: 100%; }
+  .cartbtn { position: relative; flex: none; height: 44px; padding: 0 14px; border-radius: 12px; border: 2px solid #ffffff33; background: #ffffff10; color: #fff; font-size: 20px; cursor: pointer; }
+  .cartbtn b { position: absolute; top: -8px; right: -8px; min-width: 22px; height: 22px; border-radius: 11px; background: var(--acc); font-size: 13px; display: grid; place-items: center; padding: 0 5px; }
+  #admBtn { background: linear-gradient(#ff5d7a, #e0264a); border-color: #ff8097; }
+  .toast { position: fixed; bottom: calc(20px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); background: #111e; border: 2px solid #fff4; padding: 10px 18px; border-radius: 14px; font-weight: 700; font-size: 14px; z-index: 70; display: none; max-width: 90vw; text-align: center; }
 </style>
 </head>
 <body>
@@ -72,7 +77,9 @@
 <header>
   <div class="row">
     <div class="burger" id="burger" aria-label="Menu"><i></i><i></i><i></i></div>
-    <h1>MM2 <span>CAPI</span> STORE</h1>
+    <h1 id="ttl" style="flex:1">MM2 <span>CAPI</span> STORE</h1>
+    <button class="cartbtn" id="admBtn" aria-label="Admin" style="display:none" title="Painel ADM">🛠</button>
+    <button class="cartbtn" id="cartBtn" aria-label="Carrinho">🛒<b id="cartN">0</b></button>
   </div>
   <input id="q" type="search" placeholder="🔎 Pesquisar item..." autocomplete="off">
 </header>
@@ -82,25 +89,30 @@
 
 <div class="title" id="title"></div>
 <main class="grid" id="grid"><div class="empty">Carregando...</div></main>
-<footer><a id="admLink">🔒 ADM</a></footer>
+<footer><a id="admLink" style="display:none">🔒 ADM</a></footer>
 
-<!-- COMPRAR -->
-<div class="modal" id="buy">
-  <div class="mbox">
-    <h3 id="bName"></h3>
-    <div class="price" id="bPrice"></div>
-    <p>Pagamento por <b>Pix</b>. Coloque seu nick do Roblox, escolha onde quer pedir e a chave Pix é enviada no chat.</p>
+<!-- CARRINHO -->
+<div class="modal" id="cartM">
+  <div class="mbox" style="max-height:90vh;overflow-y:auto">
+    <h3>🛒 Seu carrinho</h3>
+    <div id="cartList" style="display:flex;flex-direction:column;gap:8px"></div>
+    <div class="price" id="cartTotal"></div>
+    <p>Pagamento por <b>Pix</b>. Coloque seu nick do Roblox, escolha onde pedir e a chave Pix é enviada no chat.</p>
     <input id="bNick" placeholder="Seu nick no Roblox" autocomplete="off">
     <div class="err" id="bErr"></div>
     <button class="btn wa" id="bWa">Pedir no WhatsApp</button>
     <button class="btn dc" id="bDc">Pedir no Discord</button>
-    <button class="btn g" id="bClose">Cancelar</button>
+    <button class="btn g" id="bClose">Fechar</button>
   </div>
 </div>
+
+<!-- INFO (horário / dúvidas) -->
+<div class="modal" id="infoM"><div class="mbox" style="max-height:90vh;overflow-y:auto"><h3 id="infoT"></h3><p id="infoB" style="white-space:pre-wrap;font-size:15px;opacity:1"></p><button class="btn g" id="infoX">Fechar</button></div></div>
 
 <!-- ADM -->
 <div id="adm"><div class="wrap" id="admBody"></div></div>
 
+<div class="toast" id="toast"></div>
 <input type="file" id="fixPhoto" accept="image/*" hidden>
 
 <script type="module">
@@ -121,8 +133,8 @@
   const $ = id => document.getElementById(id);
   const money = v => 'R$ ' + Number(v).toFixed(2).replace('.', ',');
   const EMO = { knife: '🔪', gun: '🔫', set: '🎁' };
-  const CATS = [['all', 'Todos'], ['godly', 'Godly'], ['ancient', 'Ancient'], ['vintage', 'Vintage'], ['sets', 'Sets'], null, ['gun', 'Só armas'], ['knife', 'Só facas']];
-  let items = [], cfg = {}, cat = 'all', q = '', user = null;
+  const CATS = [['all', 'Todos'], ['godly', 'Godly'], ['ancient', 'Ancient'], ['vintage', 'Vintage'], ['sets', 'Sets'], null, ['gun', 'Só armas'], ['knife', 'Só facas'], null, ['hours', '🕒 Horário de funcionamento'], ['faq', '❓ Dúvidas']];
+  let items = [], cfg = {}, sales = [], cat = 'all', q = '', user = null;
 
   /* ---------- Menu ---------- */
   const menu = $('menu');
@@ -131,7 +143,7 @@
     if (!c) { menu.appendChild(document.createElement('hr')); return; }
     const b = document.createElement('button');
     b.textContent = c[1]; b.dataset.k = c[0];
-    b.onclick = () => { cat = c[0]; q = ''; $('q').value = ''; toggleMenu(false); render(); };
+    b.onclick = () => { toggleMenu(false); if (c[0] === 'hours' || c[0] === 'faq') { openInfo(c[0]); return; } cat = c[0]; q = ''; $('q').value = ''; render(); };
     menu.appendChild(b);
   });
   function toggleMenu(on) { menu.classList.toggle('on', on); $('shade').classList.toggle('on', on); }
@@ -141,6 +153,7 @@
 
   /* ---------- Vitrine ---------- */
   const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
+  function toast(t) { const e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => e.style.display = 'none', 2200); }
   function thumb(x, el) {
     if (x.img) { const im = document.createElement('img'); im.src = x.img; im.alt = x.n; im.loading = 'lazy'; el.appendChild(im); }
     else el.append(EMO[x.t] || '🎁');
@@ -165,7 +178,7 @@
       thumb(x, ph); ph.appendChild(mk('span', 'tag', x.c));
       if (out) ph.appendChild(mk('div', 'sold', 'ESGOTADO'));
       const info = mk('div', 'info');
-      const b = mk('button', 'btn', out ? 'Esgotado' : 'Comprar'); b.disabled = out; b.onclick = () => openBuy(x);
+      const b = mk('button', 'btn', out ? 'Esgotado' : '🛒 Adicionar'); b.disabled = out; b.onclick = () => addCart(x);
       info.append(mk('div', 'name', x.n), mk('div', 'price', money(x.p)), mk('div', 'stk', out ? 'Sem estoque' : 'Estoque: ' + x.s), b);
       c.append(ph, info); g.appendChild(c);
     });
@@ -173,27 +186,55 @@
   onValue(ref(db, 'store'), s => {
     const v = s.val() || {};
     cfg = v.config || {};
+    sales = Object.entries(v.sales || {}).map(([id, x]) => ({ id, ...x })).sort((a, b) => b.ts - a.ts);
     items = Object.entries(v.items || {}).map(([id, x]) => ({ id, ...x })).sort((a, b) => (b.ts || 0) - (a.ts || 0));
-    render(); if ($('adm').classList.contains('on')) renderAdm();
+    $('admLink').style.display = cfg.hideAdm ? 'none' : ''; render(); updCart(); if ($('adm').classList.contains('on')) renderAdm();
   }, () => { $('grid').innerHTML = ''; $('grid').appendChild(mk('div', 'empty', 'Não foi possível carregar a loja.')); });
 
-  /* ---------- Comprar (Pix pelo WhatsApp/Discord) ---------- */
-  let buying = null;
-  function openBuy(x) {
-    buying = x; $('bName').textContent = x.n; $('bPrice').textContent = money(x.p); $('bErr').textContent = '';
-    $('bWa').style.display = cfg.wa ? '' : 'none'; $('bDc').style.display = cfg.dc ? '' : 'none';
-    if (!cfg.wa && !cfg.dc) $('bErr').textContent = 'A loja ainda não tem contato configurado.';
-    $('buy').classList.add('on');
+  /* ---------- Carrinho ---------- */
+  let cart = {};
+  try { cart = JSON.parse(localStorage.getItem('mm2cart') || '{}'); } catch (e) {}
+  const saveCart = () => { try { localStorage.setItem('mm2cart', JSON.stringify(cart)); } catch (e) {} };
+  const cartRows = () => Object.entries(cart).map(([id, n]) => ({ x: items.find(i => i.id === id), n })).filter(r => r.x && r.x.s > 0).map(r => ({ x: r.x, n: Math.min(r.n, r.x.s) }));
+  function updCart() { $('cartN').textContent = cartRows().reduce((a, r) => a + r.n, 0); if ($('cartM').classList.contains('on')) renderCart(); }
+  function addCart(x) { const n = (cart[x.id] || 0) + 1; if (n > x.s) return toast('Só tem ' + x.s + ' em estoque'); cart[x.id] = n; saveCart(); updCart(); toast('🛒 ' + x.n + ' adicionado'); }
+  function renderCart() {
+    const L = $('cartList'); L.innerHTML = ''; const rows = cartRows();
+    rows.forEach(({ x, n }) => {
+      const r = mk('div', 'it'), tx = mk('div', 'tx'); tx.append(mk('b', '', x.n), document.createTextNode(n + ' × ' + money(x.p) + ' = ' + money(n * x.p)));
+      const ac = mk('div', 'acts'), put = v => { if (v <= 0) delete cart[x.id]; else if (v <= x.s) cart[x.id] = v; saveCart(); updCart(); };
+      [['−', () => put(n - 1)], ['+', () => put(n + 1)], ['🗑', () => put(0)]].forEach(([t, f]) => { const b = mk('button', 'btn g sm', t); b.onclick = f; ac.appendChild(b); });
+      r.append(tx, ac); L.appendChild(r);
+    });
+    if (!rows.length) L.appendChild(mk('div', 'stk', 'Seu carrinho está vazio.'));
+    $('cartTotal').textContent = 'Total: ' + money(rows.reduce((a, r) => a + r.n * r.x.p, 0));
+    $('bWa').style.display = cfg.wa && rows.length ? '' : 'none'; $('bDc').style.display = cfg.dc && rows.length ? '' : 'none';
+    $('bErr').textContent = rows.length && !cfg.wa && !cfg.dc ? 'A loja ainda não tem contato configurado.' : '';
   }
-  const msg = nick => `Olá! Quero comprar na MM2 CAPI STORE:\nItem: ${buying.n}\nValor: ${money(buying.p)}\nMeu nick no Roblox: ${nick}`;
+  $('cartBtn').onclick = () => { renderCart(); $('cartM').classList.add('on'); };
+  $('bClose').onclick = () => $('cartM').classList.remove('on');
+  function order(nick) { const rows = cartRows(); return 'Olá! Quero comprar na MM2 CAPI STORE:\n' + rows.map(r => `• ${r.n}x ${r.x.n} — ${money(r.n * r.x.p)}`).join('\n') + '\nTotal: ' + money(rows.reduce((a, r) => a + r.n * r.x.p, 0)) + '\nMeu nick no Roblox: ' + nick; }
   function nickOk() { const n = $('bNick').value.trim(); if (!n) { $('bErr').textContent = 'Digite seu nick do Roblox'; return null; } return n; }
-  $('bWa').onclick = () => { const n = nickOk(); if (n) window.open('https://wa.me/' + cfg.wa.replace(/\D/g, '') + '?text=' + encodeURIComponent(msg(n)), '_blank'); };
-  $('bDc').onclick = async () => { const n = nickOk(); if (!n) return; try { await navigator.clipboard.writeText(msg(n)); } catch (e) {} $('bErr').textContent = 'Mensagem copiada! Cole no Discord.'; window.open(cfg.dc, '_blank'); };
-  $('bClose').onclick = () => $('buy').classList.remove('on');
+  $('bWa').onclick = () => { const n = nickOk(); if (n) window.open('https://wa.me/' + cfg.wa.replace(/\D/g, '') + '?text=' + encodeURIComponent(order(n)), '_blank'); };
+  $('bDc').onclick = async () => { const n = nickOk(); if (!n) return; try { await navigator.clipboard.writeText(order(n)); } catch (e) {} $('bErr').textContent = 'Mensagem copiada! Cole no Discord.'; window.open(cfg.dc, '_blank'); };
+
+  /* ---------- Horário e dúvidas ---------- */
+  const FAQ = 'COMO COMPRAR\n1. Escolha os itens e toque em "🛒 Adicionar".\n2. Abra o carrinho (🛒 no topo), digite seu nick do Roblox e toque em Pedir no WhatsApp ou Discord.\n3. Eu te envio a chave Pix no chat.\n4. Com o pagamento confirmado, o item é entregue por troca no jogo.\n\nFORMA DE PAGAMENTO\nPix.\n\nITEM ESGOTADO?\nAparece ESGOTADO e não dá para comprar até voltar ao estoque.\n\nQUANDO RESPONDEM?\nNo horário de funcionamento (veja em ☰ > Horário).';
+  function openInfo(k) { $('infoT').textContent = k === 'hours' ? '🕒 Horário de funcionamento' : '❓ Dúvidas'; $('infoB').textContent = k === 'hours' ? (cfg.hours || 'Horário ainda não informado.') : (cfg.faq || FAQ); $('infoM').classList.add('on'); }
+  $('infoX').onclick = () => $('infoM').classList.remove('on');
 
   /* ---------- ADM ---------- */
-  onAuthStateChanged(auth, u => { user = u; if ($('adm').classList.contains('on')) renderAdm(); });
-  $('admLink').onclick = () => { $('adm').classList.add('on'); renderAdm(); };
+  onAuthStateChanged(auth, u => {
+    user = u;
+    $('admBtn').style.display = u ? '' : 'none';
+    if ($('adm').classList.contains('on')) renderAdm();
+  });
+  const openAdm = () => { $('adm').classList.add('on'); renderAdm(); };
+  $('admBtn').onclick = openAdm;
+  $('admLink').onclick = openAdm;
+  let taps = 0, tapT; // 5 toques no título também abrem o ADM
+  $('ttl').onclick = () => { taps++; clearTimeout(tapT); tapT = setTimeout(() => taps = 0, 1500); if (taps >= 5) { taps = 0; openAdm(); } };
+  if (location.hash === '#adm') openAdm();
   const field = (ph, type = 'text', val = '') => { const i = mk('input'); i.placeholder = ph; i.type = type; i.value = val; i.autocomplete = 'off'; return i; };
   const sel = (opts) => { const s = mk('select'); opts.forEach(([v, l]) => s.add(new Option(l, v))); return s; };
   const shrink = file => new Promise(res => { const im = new Image(); im.onload = () => { const k = Math.min(1, 320 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = im.width * k; c.height = im.height * k; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', .75)); }; im.src = URL.createObjectURL(file); });
@@ -240,17 +281,53 @@
       btn('💲 Valor', () => { const v = parseFloat(prompt('Novo valor em R$:', x.p)); if (v >= 0) U({ p: v }); });
       btn('📦 Estoque', () => { const v = parseInt(prompt('Novo estoque:', x.s)); if (v >= 0) U({ s: v }); });
       btn('📷 Foto', () => { fixId = x.id; $('fixPhoto').click(); });
+      btn('💰 Vendi', () => {
+        const n = parseInt(prompt('Quantas unidades vendeu?', '1')); if (!(n > 0)) return;
+        if (n > x.s && !confirm('O estoque é só ' + x.s + '. Registrar mesmo assim?')) return;
+        const v = parseFloat(prompt('Valor total recebido (R$):', (x.p * n).toFixed(2))); if (!(v >= 0)) return;
+        const who = prompt('Nick do cliente (opcional):', '') || '', id = push(ref(db, 'store/sales')).key;
+        update(ref(db, 'store'), { ['sales/' + id]: { t: 'venda', d: n + 'x ' + x.n, v, who, ts: Date.now() }, ['items/' + x.id + '/s']: Math.max(0, x.s - n) }).catch(fail);
+      });
       btn('🗑 Remover', () => { if (confirm('Remover "' + x.n + '" da loja?')) remove(ref(db, 'store/items/' + x.id)).catch(fail); });
       r.append(th, tx, ac); l.appendChild(r);
     });
     if (!items.length) l.appendChild(mk('div', 'stk', 'Nenhum item ainda.'));
     B.appendChild(l);
 
+    // contabilidade
+    const A2 = mk('div', 'sec'); A2.appendChild(mk('h3', '', '💰 Contabilidade'));
+    const d0 = new Date(), day = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate()).getTime(), mon = new Date(d0.getFullYear(), d0.getMonth(), 1).getTime();
+    [['Hoje', day], ['Últimos 7 dias', Date.now() - 6048e5], ['Este mês', mon], ['Total', 0]].forEach(([lb, from]) => {
+      const L2 = sales.filter(z => z.ts >= from), sum = t => L2.filter(z => z.t === t).reduce((a, z) => a + z.v, 0), r = mk('div', 'it'), tx = mk('div', 'tx');
+      tx.append(mk('b', '', lb), document.createTextNode(`Vendas ${money(sum('venda'))} · Despesas ${money(sum('despesa'))} · Lucro ${money(sum('venda') - sum('despesa'))}`)); r.appendChild(tx); A2.appendChild(r);
+    });
+    const ed = field('Descrição da despesa'), ev = field('Valor da despesa em R$', 'number'), eb = mk('button', 'btn g', '➖ Registrar despesa'); ev.step = '0.01';
+    eb.onclick = () => { const v = parseFloat(ev.value); if (!ed.value.trim() || !(v > 0)) return alert('Preencha descrição e valor.'); set(push(ref(db, 'store/sales')), { t: 'despesa', d: ed.value.trim(), v, ts: Date.now() }).then(() => { ed.value = ev.value = ''; }).catch(fail); };
+    A2.append(ed, ev, eb, mk('div', 'stk', 'Para registrar uma venda use o botão 💰 Vendi no item (ele também baixa o estoque). Histórico (últimos 30):'));
+    sales.slice(0, 30).forEach(z => {
+      const r = mk('div', 'it'), tx = mk('div', 'tx'), del = mk('button', 'btn g sm', '🗑');
+      tx.append(mk('b', '', (z.t === 'venda' ? '🟢 ' : '🔴 ') + money(z.v)), document.createTextNode(z.d + (z.who ? ' · ' + z.who : '') + ' · ' + new Date(z.ts).toLocaleString('pt-BR')));
+      del.onclick = () => { if (confirm('Apagar este registro? (o estoque não volta)')) remove(ref(db, 'store/sales/' + z.id)).catch(fail); };
+      r.append(tx, del); A2.appendChild(r);
+    });
+    if (!sales.length) A2.appendChild(mk('div', 'stk', 'Nenhum registro ainda.'));
+    B.appendChild(A2);
+
     // contatos
-    const c = mk('div', 'sec'); c.appendChild(mk('h3', '', '💬 Contato para pedidos'));
+    const c = mk('div', 'sec'); c.appendChild(mk('h3', '', '💬 Contato, horário e dúvidas'));
     const wa = field('WhatsApp com DDI+DDD (ex: 5511999999999)', 'text', cfg.wa || ''), dc = field('Link do seu Discord (convite ou perfil)', 'text', cfg.dc || '');
-    const sv = mk('button', 'btn', 'Salvar contatos'); sv.onclick = () => update(ref(db, 'store/config'), { wa: wa.value.replace(/\D/g, ''), dc: dc.value.trim() }).then(() => alert('Salvo!')).catch(fail);
-    c.append(wa, dc, sv); B.appendChild(c);
+    const hr = mk('textarea'), fq = mk('textarea'), sv = mk('button', 'btn', 'Salvar');
+    hr.placeholder = 'Horário de funcionamento (aparece para os clientes). Ex:\nSeg a Sex: 14h às 22h\nSáb e Dom: 10h às 23h'; hr.value = cfg.hours || '';
+    fq.placeholder = 'Texto das Dúvidas (deixe vazio para usar o texto padrão)'; fq.value = cfg.faq || '';
+    sv.onclick = () => update(ref(db, 'store/config'), { wa: wa.value.replace(/\D/g, ''), dc: dc.value.trim(), hours: hr.value.trim(), faq: fq.value.trim() }).then(() => alert('Salvo!')).catch(fail);
+    c.append(wa, dc, mk('div', 'stk', 'Horário de funcionamento:'), hr, mk('div', 'stk', 'Texto das Dúvidas:'), fq, sv); B.appendChild(c);
+
+    // visibilidade do botão ADM
+    const V = mk('div', 'sec'); V.appendChild(mk('h3', '', '👁 Botão ADM na loja'));
+    const tg = mk('button', cfg.hideAdm ? 'btn' : 'btn g', cfg.hideAdm ? '🚫 Escondido para todos (toque para mostrar)' : '✅ Visível para todos (toque para esconder)');
+    tg.onclick = () => { if (!cfg.hideAdm && !confirm('Esconder o botão ADM em todos os celulares?\nPara voltar: toque 5 vezes no título MM2 CAPI STORE ou abra o link da loja com #adm no final.')) return; update(ref(db, 'store/config'), { hideAdm: !cfg.hideAdm }).catch(fail); };
+    V.append(tg, mk('div', 'stk', 'Com o botão escondido, entre no ADM tocando 5 vezes seguidas no título "MM2 CAPI STORE" ou abrindo o link da loja com #adm no final.'));
+    B.appendChild(V);
   }
   let fixId = null;
   $('fixPhoto').onchange = async e => { const f = e.target.files[0]; if (f && fixId) update(ref(db, 'store/items/' + fixId), { img: await shrink(f) }).catch(fail); e.target.value = ''; };
